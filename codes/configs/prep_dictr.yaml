@@ -1,0 +1,8 @@
+# Preprocessing agent for zero-shot DICTr (needs the staged model; use a GPU node via SLURM).
+# Each evaluation runs the network on every synthetic case, so keep the budget moderate.
+# DICTr infers on 256 px tiles after downsampling the dots to ~3 px, so a calibration crop must
+# hold at least 256 * (dot size / 3) px plus the rigid shift: 640 px covers dots up to ~6.5 px.
+estimator: {name: dictr, params: {model_key: v2s, target_dot_px: 3.0}}
+calibration: {n_calibration: 3, n_validation: 3, crop_px: 640, grid_step_px: 16}
+search: {max_steps: 2, top_k: 3}
+budget: {max_evaluations: 40, max_seconds: 7200, refine_trials: 8}

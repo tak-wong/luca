@@ -1,0 +1,10 @@
+# SHA-256 of the third-party model files, relative to <data root>/models/ (see codes/scripts/fetch_models.py)
+8e69f5cb1bb02686f55408f7c6d28a26a1f167e2fd3ed982b519f9f356af708d  dictr/checkpoints/v1/step_080000.pth
+707d435b62dd0dd0084a9d2a6215f69a380e954845a767eb72597705f742d1bc  dictr/checkpoints/v2/Base.pth
+817a807011af4ebc8b6e5f6d6879eccd45dcdda935568c5d82f0cbe45e38dcd6  dictr/checkpoints/v2/Smooth.pth
+2498b80178e93cd9768d077c29f0a43c3f4658386e0f62e5a9fdd2bd608ed9ec  dictr/checkpoints/v2/Supervised.pth
+ceb7b76ddeb9f844593c78e06aed93cc6fe9f7e2c968a9ff76df0c033bdc8f68  dictr/checkpoints/v2/WithoutMrDGC.pth
+ff5fadd56d26b40647388883af1547351ea17868b765c05b27231e72dd16a322  raft/raft_large_C_T_SKHT_V2-ff5fadd5.pth
+1bb1363a43b40f8dea96c530217a7e8b1804ffc77506058db2ec0afa428ad4f6  raft/raft_large_C_T_V2-1bb1363a.pth
+1a21575ed6ca2c6945fb8e25c4169d241cf59ee5d12b8802c01c965206268cac  sea-raft/models/Tartan-C-T-TSKH-spring540x960-S.pth
+adcc169244e99d4e6fe645b60aa8eaf3e4263698a3e870b8fbae618e3d2acc28  sea-raft/models/Tartan-C-T-TSKH-spring540x960-M.pth

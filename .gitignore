@@ -1,0 +1,44 @@
+# --- Python / uv -------------------------------------------------------------
+codes/.venv
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# --- Project-local caches and uv-managed Python (see codes/env.sh) -----------
+.cache/
+
+# --- Results of your runs (codes/scripts/run_rfic.py) -------------------------
+/output
+
+# --- Personal settings (see codes/env.local.sh.example) ----------------------
+codes/env.local.sh
+
+# --- Third-party models, fetched by codes/scripts/fetch_models.py ------------
+datasets/models/*
+!datasets/models/SHA256SUMS.sha256
+!datasets/models/README.md
+
+# --- Other datasets you add: track metadata only -----------------------------
+# The example images are part of the repository (CC BY 4.0).
+datasets/*/**
+!datasets/*/
+!datasets/**/*.md
+!datasets/**/*.yaml
+!datasets/**/*.yml
+!datasets/**/*.json
+!datasets/**/*.sha256
+!datasets/**/LICENSE
+!datasets/example/*.tif
+!datasets/example/*.bmp
+
+# --- Secrets -----------------------------------------------------------------
+.env
+.env.*
+
+# --- OS / editors -----------------------------------------------------------
+.DS_Store
+*.swp
+*~

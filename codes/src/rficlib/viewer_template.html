@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUCA run viewer</title>
+<style>
+:root {
+  color-scheme: dark;
+  --page: #101214; --surface: #191b1e; --raised: #23262a; --line: #34383d;
+  --ink: #efefef; --ink2: #a6a9ad;
+  --accent: #338ced; --flag: #e76624;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.5 system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1500px; margin: 0 auto; padding: 18px 24px 90px; }
+header { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+header p { margin: 2px 0 0; color: var(--ink2); }
+header .grow { flex: 1 1 420px; }
+.primary { background: #2370cd; color: #fff; border: 0; border-radius: 8px;
+  padding: 10px 18px; font-weight: 600; }
+.primary:hover { background: #257de0; }
+
+nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+nav button { text-align: left; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 14px; min-width: 0; }
+nav button:hover { background: var(--raised); }
+nav button[aria-current="step"] { background: #14315a; border-color: var(--accent); }
+nav .name { display: block; font-weight: 600; }
+nav .key { display: block; color: var(--ink); font-size: 13px; }
+nav .time { display: block; color: var(--ink2); font-size: 12px; }
+nav button[aria-current="step"] .time { color: #c3d5ea; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px; align-items: start; }
+.stage { min-width: 0; }
+.stage canvas { display: block; border-radius: 8px; background: #000; touch-action: none; }
+.single { display: flex; justify-content: center; }
+.multi { display: grid; gap: 14px; }
+figure { margin: 0; min-width: 0; }
+figcaption { margin-bottom: 6px; font-weight: 600; }
+figcaption span { display: block; font-weight: 400; color: var(--ink2); font-size: 13px; }
+.readout { min-height: 24px; margin-top: 8px; color: var(--ink2); font-size: 13px;
+  font-variant-numeric: tabular-nums; text-align: center; }
+
+aside { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 18px 20px; }
+aside h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.25; }
+aside p { margin: 0 0 12px; color: var(--ink2); }
+aside h3 { margin: 16px 0 6px; font-size: 14px; }
+.note { font-size: 13px; }
+.hero { font-size: 44px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; }
+.herolabel { color: var(--ink2); margin-bottom: 14px; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 0 0 14px; }
+.kpis b { display: block; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.kpis span { color: var(--ink2); font-size: 13px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.seg button { background: var(--raised); border: 1px solid var(--line); border-radius: 7px;
+  padding: 6px 11px; font-size: 14px; }
+.seg button:hover { border-color: var(--ink2); }
+.seg button[aria-pressed="true"] { background: #14315a; border-color: var(--accent); }
+label.range { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center;
+  color: var(--ink2); font-size: 13px; margin-bottom: 12px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.scale { margin-bottom: 12px; font-size: 12px; color: var(--ink2);
+  font-variant-numeric: tabular-nums; }
+.scale canvas { display: block; width: 100%; height: 10px; border-radius: 3px; }
+.scale div { display: flex; justify-content: space-between; margin-top: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin: 0 0 8px;
+  color: var(--ink2); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+  margin-right: 6px; vertical-align: -1px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: right; font-weight: 500; color: var(--ink2); }
+th:first-child, td:first-child { text-align: left; }
+td { text-align: right; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 0 4px 8px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { padding-left: 0; }
+svg { display: block; width: 100%; height: auto; }
+svg text { fill: var(--ink2); font-size: 12px; }
+svg text.value { fill: var(--ink); }
+
+#navigator { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 16px; }
+#navigator h3 { margin-top: 0; }
+#navigator canvas { display: block; width: 100%; height: auto; border-radius: 6px; touch-action: none; }
+.navline { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin-top: 8px; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.navline button { background: var(--raised); border: 1px solid var(--line); border-radius: 7px;
+  padding: 5px 10px; color: var(--ink); }
+.navline button:hover { border-color: var(--ink2); }
+
+footer { margin-top: 20px; color: var(--ink2); font-size: 13px; max-width: 110ch; }
+#caption { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  width: min(1000px, calc(100vw - 32px)); background: #000d; border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 22px; font-size: 21px; line-height: 1.35;
+  text-align: center; overflow: hidden; }
+#caption[hidden] { display: none; }
+#caption div { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); }
+@media (max-width: 1080px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  nav { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="grow">
+      <h1>LUCA: Learning-based Uncertainty-guided Image Correlation Agents</h1>
+      <p id="subtitle"></p>
+    </div>
+    <button class="primary" id="tour">Play tour</button>
+  </header>
+  <nav id="steps" aria-label="Workflow"></nav>
+  <main>
+    <section class="stage"><div id="stage"></div><div class="readout" id="readout"></div></section>
+    <aside><div id="navigator" hidden></div><div id="side"></div></aside>
+  </main>
+  <footer id="footer"></footer>
+</div>
+<div id="caption" role="status" hidden><span></span><div></div></div>
+<script id="data" type="application/json">__RFIC_PAYLOAD__</script>
+<script>
+"use strict";
+const P = JSON.parse(document.getElementById("data").textContent);
+const [H, W] = P.window_size, N = H * W, STEP = P.image_step;   // window, in px of the stored images
+const [MH, MW] = P.map_shape, R = P.map_step / STEP;            // maps are R times coarser
+const FH = Math.floor(P.full_shape[0] / STEP), FW = Math.floor(P.full_shape[1] / STEP);
+const movable = FH > H || FW > W, RAW = P.raw_images;
+// Final field of the workflow: the field of one chosen model (index CH), with its uncertainty.
+const FIN = P.final, CH = FIN ? P.members.findIndex((m) => m.name === FIN.model) : -1;
+const UNC = ["su", "sv", "sexx", "seyy", "sexy"].filter((k) => k in P.layers);
+const $ = (id) => document.getElementById(id);
+const SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef",
+  "#eb6263"];
+const FLAG = [231, 102, 36], SURFACE = [25, 27, 30];
+const SEQ = ["#0c2244", "#1757ac", "#338ced", "#84b9f3", "#eaf3fe"];
+const DIV = ["#b6d5f8", "#338ced", "#383838", "#eb6263", "#f9c0bd"];
+
+// ---- helpers ---------------------------------------------------------------------------------
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k === "class") node.className = v;
+    else if (k === "style") node.style.cssText = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.flat().filter((c) => c !== null && c !== undefined));
+  return node;
+}
+function svg(tag, attrs = {}, text = null) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== null) node.textContent = text;
+  return node;
+}
+function fmt(x, digits = 2, sign = false) {
+  if (x === null || x === undefined || !Number.isFinite(x)) return "–";
+  const s = Math.abs(x).toFixed(digits);
+  const zero = Number(s) === 0;
+  return (x < 0 && !zero ? "−" : sign && !zero ? "+" : "") + s;
+}
+function seconds(s) {
+  if (s === null || s === undefined) return "–";
+  return s < 100 ? fmt(s, 1) + " s" : fmt(s / 60, 1) + " min";
+}
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const ease = (t) => t * t * (3 - 2 * t);
+function median(a) {
+  const b = a.filter(Number.isFinite).sort((x, y) => x - y), n = b.length;
+  return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : NaN;
+}
+function lut(stops) {
+  const rgb = stops.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  const out = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const p = (i / 255) * (rgb.length - 1), k = Math.min(Math.floor(p), rgb.length - 2);
+    for (let c = 0; c < 3; c++) out[3 * i + c] = rgb[k][c] + (p - k) * (rgb[k + 1][c] - rgb[k][c]);
+  }
+  return out;
+}
+const LUTS = { seq: lut(SEQ), div: lut(DIV) };
+
+async function decode(layer) {
+  const bytes = Uint8Array.from(atob(layer.data), (c) => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const q = new Uint16Array(await new Response(stream).arrayBuffer());
+  return { q, lo: layer.lo, k: (layer.hi - layer.lo) / (P.levels - 1) };   // q = 0: no value
+}
+async function loadImage(uri) {
+  const img = new Image();
+  img.src = uri;
+  await img.decode();
+  return img;
+}
+function buffer(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  return c;
+}
+/** Part of an image on a canvas of the size of the window. */
+function cut(img, x, y, w, h) {
+  const c = buffer(W, H), ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = `rgb(${SURFACE})`;
+  ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(img, x, y, w, h, 0, 0, W, H);
+  return c;
+}
+function grayOf(canvas) {
+  const d = canvas.getContext("2d").getImageData(0, 0, W, H).data, out = new Uint8Array(N);
+  for (let i = 0; i < N; i++) out[i] = d[4 * i];
+  return out;
+}
+/** Percentiles of every fifth value; shares between 0 and 1. */
+function percentiles(a, shares) {
+  const b = new Float32Array(Math.ceil(a.length / 5));
+  let n = 0;
+  for (let i = 0; i < a.length; i += 5) if (a[i] === a[i]) b[n++] = a[i];
+  const sorted = b.subarray(0, n).sort();
+  return shares.map((p) => (n ? sorted[Math.round(p * (n - 1))] : NaN));
+}
+
+// ---- data and state --------------------------------------------------------------------------
+
+const M = {}, FULL = {}, OV = {};   // whole image: maps, processed images, raw images
+const D = {}, G = {}, SC = {};      // window: maps, images, colour scales
+const O = { r: 0, c: 0 };           // upper left corner of the window
+const zone = P.zone_name;
+const S = { step: 0, raw: "pair", prep: "pair", seams: false, wipe: 0.5, whole: "ref", comp: "v", rel: "review", res: "v",
+  mode: "map", image: "predicted", t: 0, opacity: 0.7, col: Math.round(W / 2), row: -1, unc: false };
+
+const REL = {
+  review: ["Review flag", null],
+  fb: ["Round-trip error", "px"],
+  conf: ["Confidence", ""],
+  spread: ["Model disagreement", "px"],
+};
+const RES = {
+  v: ["Vertical, v", "px"], u: ["Horizontal, u", "px"],
+  exx: ["Strain εxx", "%"], eyy: ["Strain εyy", "%"], exy: ["Strain εxy", "%"],
+  e1: ["Largest principal strain", "%"],
+};
+
+/** Corner of the window in the raw image. The repair of the seams moved the content a little. */
+function rawCorner() {
+  const [cr, cc] = P.crop || [0, 0], y = cr + O.r * STEP, x = cc + O.c * STEP;
+  const offset = (list, position) =>
+    Math.round(list[clamp(Math.round(position / P.raw_offset.every_px), 0, list.length - 1)]);
+  return [y + offset(P.raw_offset.rows, y + (H * STEP) / 2),
+    x + offset(P.raw_offset.columns, x + (W * STEP) / 2)];
+}
+
+/** Cut all maps and images at the current position of the window and derive the other maps. */
+function loadWindow() {
+  const mx = Int32Array.from({ length: W }, (_, x) => Math.min(MW - 1, Math.floor((O.c + x) / R)));
+  for (const [key, { q, lo, k }] of Object.entries(M)) {
+    const a = (D[key] = D[key] || new Float32Array(N));
+    for (let y = 0, i = 0; y < H; y++) {
+      const row = Math.min(MH - 1, Math.floor((O.r + y) / R)) * MW;
+      for (let x = 0; x < W; x++, i++) { const v = q[row + mx[x]]; a[i] = v ? lo + (v - 1) * k : NaN; }
+    }
+  }
+  for (const key of ["u", "v", "conf", "spread", "e1"]) D[key] = D[key] || new Float32Array(N);
+  const n = P.members.length;
+  const us = P.members.map((_, j) => D["u" + j]), vs = P.members.map((_, j) => D["v" + j]);
+  for (let i = 0; i < N; i++) {
+    let u = 0, v = 0, d = 0;
+    for (let j = 0; j < n; j++) { u += us[j][i]; v += vs[j][i]; }
+    u /= n; v /= n;
+    for (let j = 0; j < n; j++) d += (us[j][i] - u) ** 2 + (vs[j][i] - v) ** 2;
+    D.u[i] = u; D.v[i] = v;
+    D.spread[i] = n > 1 ? Math.sqrt(d / n) : NaN;
+    D.conf[i] = 2 ** -((D.fb[i] / P.uq.tau_px) ** 2);
+    D.e1[i] = (D.exx[i] + D.eyy[i]) / 2 + Math.hypot((D.exx[i] - D.eyy[i]) / 2, D.exy[i]);
+  }
+  if (CH >= 0) { D.u.set(D["u" + CH]); D.v.set(D["v" + CH]); }   // final field, not the mean
+  for (const group of [["su", "sv"], ["sexx", "seyy", "sexy"]]) {
+    const keys = group.filter((k) => UNC.includes(k));
+    const hi = Math.max(...keys.map((k) => percentiles(D[k], [0.98])[0] || 0)) || 1;
+    for (const key of keys) SC[key] = { hi };
+  }
+  for (const key of ["u", "v"]) {
+    const [p, q] = percentiles(D[key], [0.01, 0.99]);
+    SC[key] = p === p ? { centre: (p + q) / 2, half: Math.max((q - p) / 2, 0.25) } : { centre: 0, half: 1 };
+  }
+  const strains = ["exx", "eyy", "exy", "e1"];
+  const half = Math.max(...strains.map((key) => percentiles(D[key].map(Math.abs), [0.98])[0] || 0)) || 1;
+  for (const key of strains) SC[key] = { centre: 0, half };
+  G.refImage = cut(FULL.ref, O.c, O.r, W, H);
+  G.curImage = cut(FULL.cur, O.c, O.r, W, H);
+  G.ref = grayOf(G.refImage);
+  // image under the maps; the deformed one is moved back by the common shift of the window
+  if (P.backdrop === "deformed") {
+    const [u0, v0] = shift();
+    G.back = grayOf(cut(FULL.cur, O.c + u0, O.r + v0, W, H));
+  } else G.back = G.ref;
+  if (RAW) {
+    const [y, x] = rawCorner().map((v) => v / RAW.step), f = STEP / RAW.step;
+    for (const role of ["ref", "cur"]) G["raw_" + role] = cut(OV[role], x, y, W * f, H * f);
+  }
+  let flagged = 0, checked = 0;
+  for (let i = 0; i < N; i++) if (D.review[i] === D.review[i]) { checked++; flagged += D.review[i] > 0.5; }
+  const [fb, fb95] = percentiles(D.fb, [0.5, 0.95]);
+  G.numbers = { flagged: checked ? (100 * flagged) / checked : NaN, fb, fb95,
+    spread: percentiles(D.spread, [0.5])[0], checked: (100 * checked) / N };
+}
+
+function scaleOf(key) {
+  if (key === "conf") return { lut: "seq", lo: 0, hi: 1, unit: "" };
+  if (UNC.includes(key)) {
+    return { lut: "seq", lo: 0, hi: SC[key].hi, unit: key === "su" || key === "sv" ? "px" : "%" };
+  }
+  if (key === "fb" || key === "spread") return { lut: "seq", lo: 0, hi: 2 * P.uq.tau_px, unit: "px" };
+  const base = key.replace(/^([uv])\d+$/, "$1"), s = SC[base];
+  return { lut: "div", lo: s.centre - s.half, hi: s.centre + s.half,
+    unit: base === "u" || base === "v" ? "px" : "%" };
+}
+
+/** Map of one layer blended over the reference image. */
+function paint(key, opacity) {
+  const c = buffer(W, H), ctx = c.getContext("2d"), img = ctx.createImageData(W, H), o = img.data;
+  const a = D[key], g = G.back;
+  const s = key === "review" ? null : scaleOf(key), table = s && LUTS[s.lut];
+  for (let i = 0; i < N; i++) {
+    const v = a[i], k = 4 * i;
+    let r = g[i], gr = g[i], b = g[i];
+    if (s === null) {
+      if (v > 0.5) {
+        r = r * 0.2 + FLAG[0] * 0.8; gr = gr * 0.2 + FLAG[1] * 0.8; b = b * 0.2 + FLAG[2] * 0.8;
+      }
+    } else if (v === v) {
+      const j = 3 * Math.round(clamp((v - s.lo) / (s.hi - s.lo), 0, 1) * 255);
+      r += (table[j] - r) * opacity; gr += (table[j + 1] - gr) * opacity;
+      b += (table[j + 2] - b) * opacity;
+    } else { r *= 0.55; gr *= 0.55; b *= 0.55; }
+    o[k] = r; o[k + 1] = gr; o[k + 2] = b; o[k + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+/**
+ * Reference image moved by a fraction t of the predicted displacement. The common shift of the
+ * window is removed. Pixels are moved forward, so an opening leaves a gap; it is coloured.
+ * Flagged pixels are not moved, because their prediction is not reliable.
+ */
+const shift = () => ["u", "v"].map((c) => Math.round(SC[c].centre / STEP));
+function warp(t) {
+  const [u0, v0] = shift(), g = G.ref, u = D.u, v = D.v, flag = D.review;
+  const out = new Int16Array(N).fill(-1);
+  for (let y = 0, i = 0; y < H; y++) {
+    for (let x = 0; x < W; x++, i++) {
+      if (!(flag[i] < 0.5) || u[i] !== u[i]) continue;
+      const xx = Math.round(x + t * (u[i] / STEP - u0)), yy = Math.round(y + t * (v[i] / STEP - v0));
+      if (xx >= 0 && xx < W && yy >= 0 && yy < H) out[yy * W + xx] = g[i];
+    }
+  }
+  const c = buffer(W, H), ctx = c.getContext("2d"), img = ctx.createImageData(W, H), o = img.data;
+  const mix = ease(clamp(t * 1.5, 0, 1));
+  for (let x = 0; x < W; x++) {
+    let first = 0, last = H - 1;
+    while (first < H && out[first * W + x] < 0) first++;
+    while (last >= 0 && out[last * W + x] < 0) last--;
+    let filled = 0;
+    for (let y = 0; y < H; y++) filled += out[y * W + x] >= 0;
+    const covered = filled > H / 2;     // ragged edges of the prediction are not an opening
+    for (let y = 0; y < H; y++) {
+      const i = y * W + x, k = 4 * i;
+      let z = out[i];
+      if (z < 0) { // single missing pixels come from rounding, not from an opening
+        const n = y > 0 ? out[i - W] : -1, s = y < H - 1 ? out[i + W] : -1;
+        const w = x > 0 ? out[i - 1] : -1, e = x < W - 1 ? out[i + 1] : -1;
+        if (n >= 0 && s >= 0) z = (n + s) / 2;
+        else if (w >= 0 && e >= 0) z = (w + e) / 2;
+      }
+      const gap = z < 0, inside = covered && y > first && y < last;
+      const target = inside ? FLAG : SURFACE;
+      for (let j = 0; j < 3; j++) o[k + j] = gap ? g[i] + (target[j] - g[i]) * mix : z;
+      o[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+/** Recorded second image, shifted by the same common shift. */
+function recorded() {
+  const [u0, v0] = shift();
+  return cut(FULL.cur, O.c + u0, O.r + v0, W, H);
+}
+
+/** Longest flagged stretch in a column and the displacement jump across it, per model. */
+function jumpAt(col) {
+  let best = [0, -1], start = -1;
+  for (let y = 0; y <= H; y++) {
+    const on = y < H && D.review[y * W + col] > 0.5;
+    if (on && start < 0) start = y;
+    if (!on && start >= 0) {
+      if (y - start > best[1] - best[0] + 1) best = [start, y - 1];
+      start = -1;
+    }
+  }
+  if ((best[1] - best[0] + 1) * STEP < 4) return null;
+  const near = Math.round(5 / STEP) || 1, far = Math.round(25 / STEP) || 2;
+  const side = (a, from, to) => {
+    let sum = 0, n = 0;
+    for (let y = Math.max(from, 0); y < Math.min(to, H); y++) {
+      const i = y * W + col;
+      if (Number.isFinite(a[i]) && D.review[i] < 0.5) { sum += a[i]; n++; }
+    }
+    return n >= (far - near) / 2 ? sum / n : NaN;
+  };
+  const jump = (a) => side(a, best[1] + near, best[1] + far)
+    - side(a, best[0] - far + 1, best[0] - near + 1);
+  return { rows: best, u: P.members.map((_, i) => jump(D["u" + i])),
+    v: P.members.map((_, i) => jump(D["v" + i])) };
+}
+
+// ---- views -----------------------------------------------------------------------------------
+
+let redraw = () => {};          // draws the current step again, without rebuilding the controls
+const stage = $("stage"), side = $("side"), readout = $("readout");
+const put = (...items) => side.append(...items.flat().filter((x) => x !== null));
+
+/** Canvas that shows an image of w x h px as large as possible. */
+function makeCanvas(w, h, label, parent, fraction = 1) {
+  const c = el("canvas", { role: "img", "aria-label": label });
+  parent.append(c);
+  c.fit = () => {
+    const dpr = window.devicePixelRatio || 1;
+    const room = Math.max(320, window.innerHeight - stage.getBoundingClientRect().top
+      - window.scrollY - 60);
+    const width = Math.min(parent.clientWidth || 600, (fraction * room * w) / h);
+    c.style.width = width + "px";
+    c.style.height = (width * h) / w + "px";
+    c.width = Math.round(width * dpr);
+    c.height = Math.round((width * h * dpr) / w);
+    c.k = c.width / w;          // device px per image px
+    c.dpr = dpr;
+  };
+  c.at = (event) => {
+    const r = c.getBoundingClientRect();
+    return [clamp(Math.floor(((event.clientX - r.left) / r.width) * w), 0, w - 1),
+      clamp(Math.floor(((event.clientY - r.top) / r.height) * h), 0, h - 1)];
+  };
+  return c;
+}
+function tag(c, text, x, y, align = "left") {
+  const ctx = c.getContext("2d"), size = 13 * c.dpr, pad = 6 * c.dpr;
+  ctx.font = `600 ${size}px system-ui, sans-serif`;
+  const width = ctx.measureText(text).width + 2 * pad, height = size + 1.3 * pad;
+  const left = clamp(align === "right" ? x - width : x, 0, Math.max(0, c.width - width));
+  ctx.fillStyle = "#000b";
+  ctx.fillRect(left, y, width, height);
+  ctx.fillStyle = "#fff";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, left + pad, y + height / 2);
+}
+function line(c, x0, y0, x1, y1, color = "#fff", width = 1.5) {
+  const ctx = c.getContext("2d");
+  for (const [style, w] of [["#0009", width + 2], [color, width]]) {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = w * c.dpr;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+}
+const place = (x, y) => `column ${(O.c + x) * STEP}, row ${(O.r + y) * STEP} px:  `;
+const values = (x, y) => {
+  const i = y * W + x;
+  const pm = (k) => (UNC.includes(k) ? ` ± ${fmt(D[k][i])}` : "");
+  return `${place(x, y)}u ${fmt(D.u[i])}${pm("su")} px,  v ${fmt(D.v[i])}${pm("sv")} px,  `
+    + `round-trip error ${fmt(D.fb[i])} px,  confidence ${fmt(D.conf[i])},  `
+    + `model disagreement ${fmt(D.spread[i])} px`;
+};
+
+function segments(options, current, choose) {
+  return el("div", { class: "seg" }, Object.entries(options).map(([key, name]) =>
+    el("button", { "aria-pressed": String(key === current), onclick: () => choose(key) }, name)));
+}
+function kpis(...items) {
+  return el("div", { class: "kpis" }, items.map(([value, name]) =>
+    el("div", {}, el("b", {}, value), el("span", {}, name))));
+}
+function hero(value, name) {
+  return [el("div", { class: "hero" }, value), el("div", { class: "herolabel" }, name)];
+}
+function colorbar(key) {
+  const s = scaleOf(key), c = buffer(256, 1), ctx = c.getContext("2d");
+  const img = ctx.createImageData(256, 1), table = LUTS[s.lut];
+  for (let i = 0; i < 256; i++) {
+    for (let j = 0; j < 3; j++) img.data[4 * i + j] = table[3 * i + j];
+    img.data[4 * i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const digits = s.hi - s.lo < 5 ? 2 : 1, unit = s.unit ? " " + s.unit : "";
+  return el("div", { class: "scale" }, c, el("div", {},
+    [s.lo, (s.lo + s.hi) / 2, s.hi].map((v) => el("span", {}, fmt(v, digits) + unit))));
+}
+function legend(items) {
+  return el("div", { class: "legend" }, items.map(([color, name]) =>
+    el("span", {}, el("i", { style: `background:${color}` }), name)));
+}
+function slider(name, value, change) {
+  return el("label", { class: "range" }, name, el("input", { type: "range", min: 0, max: 100,
+    value: Math.round(100 * value), oninput: (e) => change(e.target.value / 100) }));
+}
+
+// Window ---------------------------------------------------------------------------------------
+
+/** Places with much flagged area, largest first, at least half a window apart. */
+function findSpots() {
+  const q = M.review.q, sum = new Float64Array((MH + 1) * (MW + 1));
+  const w = Math.floor(W / R), h = Math.floor(H / R), d = Math.max(1, Math.round(32 / R));
+  for (let y = 0; y < MH; y++) {
+    for (let x = 0, row = 0; x < MW; x++) {
+      row += q[y * MW + x] > P.levels / 2;
+      sum[(y + 1) * (MW + 1) + x + 1] = sum[y * (MW + 1) + x + 1] + row;
+    }
+  }
+  const at = (y, x) => sum[y * (MW + 1) + x], all = [], out = [];
+  for (let y = 0; y + h <= MH; y += d) {
+    for (let x = 0; x + w <= MW; x += d) {
+      const n = at(y + h, x + w) - at(y, x + w) - at(y + h, x) + at(y, x);
+      if (n > 0.002 * w * h) all.push({ n, r: y * R, c: x * R });
+    }
+  }
+  all.sort((a, b) => b.n - a.n);
+  for (const a of all) {
+    if (out.length < 8 && out.every((b) =>
+      Math.max(Math.abs(a.r - b.r) / H, Math.abs(a.c - b.c) / W) >= 0.5)) out.push(a);
+  }
+  return out;
+}
+let spots = [];
+const wholeView = () => (S.step === 0 && S.raw === "whole") || (S.step === 1 && S.prep === "whole");
+function moveWindow(r, c) {
+  r = Math.round(clamp(r, 0, FH - H)); c = Math.round(clamp(c, 0, FW - W));
+  if (r === O.r && c === O.c) return;
+  O.r = r; O.c = c;
+  loadWindow(); drawNavigator(); labelSteps();
+  if (wholeView()) redraw(); else show();
+}
+/** Dragging on a picture of the whole image puts the centre of the window under the pointer. */
+function dragWindow(canvas, position) {
+  let wanted = null;
+  const follow = (e) => {
+    if (tourStop) tourStop();
+    const idle = wanted === null;
+    wanted = position(e);
+    if (idle) requestAnimationFrame(() => {
+      const [x, y] = wanted;
+      wanted = null;
+      moveWindow(y - H / 2, x - W / 2);
+    });
+  };
+  canvas.style.cursor = "move";
+  canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); follow(e); });
+  canvas.addEventListener("pointermove", (e) => { if (e.buttons) follow(e); });
+}
+function frameRect(ctx, x, y, w, h, scale) {
+  for (const [style, lw] of [["#000a", 5], ["#fff", 2.5]]) {
+    ctx.strokeStyle = style; ctx.lineWidth = lw * scale; ctx.strokeRect(x, y, w, h);
+  }
+}
+let thumb = null, navCanvas = null, navPlace = null;
+/** Small picture of the whole image with the flagged places, shown next to every step. */
+function buildNavigator() {
+  if (!movable) return;
+  const tw = 760, th = Math.round((tw * FH) / FW), q = M.review.q, done = new Uint8Array(tw * th);
+  thumb = buffer(tw, th);
+  const ctx = thumb.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  if (P.backdrop === "deformed") {
+    const k = tw / FW, [dx, dy] = P.common_shift_px.map((d) => (d / STEP) * k);
+    ctx.fillStyle = `rgb(${SURFACE})`;
+    ctx.fillRect(0, 0, tw, th);
+    ctx.drawImage(FULL.cur, -dx, -dy, tw, th);
+  } else ctx.drawImage(FULL.ref, 0, 0, tw, th);
+  ctx.fillStyle = `rgb(${FLAG})`;
+  for (let i = 0; i < q.length; i++) {
+    if (q[i] <= P.levels / 2) continue;
+    const x = Math.floor(((i % MW) * tw) / MW), y = Math.floor((Math.floor(i / MW) * th) / MH);
+    if (!done[y * tw + x]) { done[y * tw + x] = 1; ctx.fillRect(x, y, 1, 1); }
+  }
+  navCanvas = el("canvas", { width: tw, height: th, role: "img",
+    "aria-label": "Whole image with the window that is shown" });
+  navPlace = el("span");
+  let next = 0;
+  $("navigator").append(el("h3", {}, "Whole image: drag the window"), navCanvas,
+    el("div", { class: "navline" }, navPlace, spots.length ? el("button", { onclick: () => {
+      if (tourStop) tourStop();
+      next = (next + 1) % spots.length;
+      moveWindow(spots[next].r, spots[next].c);
+    } }, "Next flagged place") : null));
+  $("navigator").hidden = false;
+  dragWindow(navCanvas, (e) => {
+    const b = navCanvas.getBoundingClientRect();
+    return [((e.clientX - b.left) / b.width) * FW, ((e.clientY - b.top) / b.height) * FH];
+  });
+  drawNavigator();
+}
+function drawNavigator() {
+  if (!navCanvas) return;
+  const ctx = navCanvas.getContext("2d"), k = navCanvas.width / FW;
+  ctx.drawImage(thumb, 0, 0);
+  frameRect(ctx, O.c * k, O.r * k, W * k, H * k, 2);
+  navPlace.textContent = `column ${O.c * STEP}, row ${O.r * STEP} px`;
+}
+/** The window on a picture of the whole image. */
+function drawFrame(c, ctx) {
+  if (!P.crop && !movable) return;
+  const [cr, cc] = P.crop || [0, 0], x = (cc + O.c * STEP) * c.k, y = (cr + O.r * STEP) * c.k;
+  frameRect(ctx, x, y, W * STEP * c.k, H * STEP * c.k, c.dpr);
+  tag(c, movable ? "window, drag to move" : "analysed window", x, Math.max(0, y - 26 * c.dpr));
+}
+function letDrag(c) {
+  if (movable && !P.crop) dragWindow(c, (e) => c.at(e).map((v) => v / STEP));
+}
+
+/** Two pictures with a divider; pictures() returns the left and the right one. */
+function comparison(w, h, label, pictures, names, extra = null, hover = true) {
+  const box = el("div", { class: "single" });
+  stage.append(box);
+  const c = makeCanvas(w, h, label, box);
+  if (hover) {
+    const move = (e) => { S.wipe = e.offsetX / c.clientWidth; redraw(); };
+    c.addEventListener("pointerdown", (e) => { c.setPointerCapture(e.pointerId); move(e); });
+    c.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.buttons) move(e); });
+  }
+  const control = slider("Divider", S.wipe, (v) => { S.wipe = v; redraw(); });
+  put(control);
+  redraw = () => {
+    c.fit();
+    S.wipe = clamp(S.wipe, 0, 1);
+    control.querySelector("input").value = Math.round(100 * S.wipe);
+    const ctx = c.getContext("2d"), x = Math.round(S.wipe * c.width), [left, right] = pictures();
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(right, 0, 0, c.width, c.height);
+    if (x > 0) ctx.drawImage(left, 0, 0, S.wipe * left.width, left.height, 0, 0, x, c.height);
+    if (extra) extra(c, ctx);
+    line(c, x, 0, x, c.height, "#fff", 2);
+    tag(c, names[0], 10 * c.dpr, 10 * c.dpr);
+    tag(c, names[1], c.width - 10 * c.dpr, 10 * c.dpr, "right");
+  };
+  return c;
+}
+/** A whole raw image with drawings on top. */
+function wholeImage(image, drawExtra) {
+  const box = el("div", { class: "single" });
+  stage.append(box);
+  const c = makeCanvas(RAW.shape[1], RAW.shape[0], "Whole raw image", box);
+  letDrag(c);
+  redraw = () => {
+    c.fit();
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(image, 0, 0, c.width, c.height);
+    drawExtra(c, ctx);
+    drawFrame(c, ctx);
+  };
+}
+
+// Step 1 ---------------------------------------------------------------------------------------
+
+function viewRaw() {
+  const modes = { pair: "Compare both" };
+  if (RAW) modes.whole = "Texture check, whole image";
+  const raw = P.raw, a = raw && raw.ref, b = raw && raw.cur;
+  put(
+    el("h2", {}, "Two images, one question"),
+    el("p", {}, "A reference image and an image under load. How far did every point move?"),
+    segments(modes, S.raw, (k) => { S.raw = k; show(); }));
+  if (S.raw === "pair") {
+    comparison(W, H, "Reference and loaded image with a divider",
+      () => (RAW ? [G.raw_ref, G.raw_cur] : [G.refImage, G.curImage]), ["reference", "under load"]);
+    readout.textContent = (RAW ? "Raw images. " : "Images after preprocessing; the raw images were not "
+      + "found. ") + "Move the pointer over the image";
+  } else {
+    put(segments({ ref: "Reference", cur: "Under load" }, S.whole,
+      (k) => { S.whole = k; show(); }));
+    const mask = RAW.low_texture[S.whole];
+    if (mask) put(legend([["#00a888", "little texture: motion is hard to see here"]]));
+    wholeImage(OV[S.whole], (c, ctx) => {
+      if (!mask) return;
+      const ex = RAW.x_edges, ey = RAW.y_edges;
+      ctx.fillStyle = "#00a88899";
+      mask.forEach((row, j) => row.forEach((on, i) => {
+        if (on) ctx.fillRect(ex[i] * c.k, ey[j] * c.k, (ex[i + 1] - ex[i]) * c.k,
+          (ey[j + 1] - ey[j]) * c.k);
+      }));
+    });
+    readout.textContent = P.files[S.whole === "ref" ? 0 : 1];
+  }
+  if (raw) {
+    put(el("h3", {}, "Whole raw images, reference → under load"), kpis(
+      [`${fmt(a.median_contrast_gl, 1)} → ${fmt(b.median_contrast_gl, 1)}`, "contrast (gray levels)"],
+      [`${fmt(a.noise_haar_gl, 1)} → ${fmt(b.noise_haar_gl, 1)}`, "noise estimate (gray levels)"],
+      [`${fmt(a.low_texture_area_pct, 0)} → ${fmt(b.low_texture_area_pct, 0)} %`, "area with little texture"],
+      [`${fmt(a.near_limit_area_pct, 1)} → ${fmt(b.near_limit_area_pct, 1)} %`, "area near black or white"]),
+      el("p", { class: "note" }, "About 10 % of the reference counts as little texture by "
+        + "definition. Only the second image is judged against it."));
+  } else put(el("p", { class: "note" }, "The raw images were not checked in this run."));
+}
+
+// Step 2 ---------------------------------------------------------------------------------------
+
+const SEAMS = P.prep.seams
+  ? ["columns", "rows"].map((k) => [k, P.prep.seams[k]]).filter(([, s]) => s && s.status === "correct")
+  : [];
+const seamsShown = P.prep.seams_removed && SEAMS.length > 0;
+const filtered = P.prep.mode === "repaired" || P.prep.filters !== "identity";
+
+function bars(rows) {
+  const w = 380, left = 124, full = w - left - 60, max = Math.max(...rows.map((r) => r[1]), 1e-9);
+  const s = svg("svg", { viewBox: `0 0 ${w} ${rows.length * 28 + 4}`, role: "img",
+    "aria-label": rows.map((r) => `${r[0]}: ${fmt(r[1])} px`).join(", ") });
+  rows.forEach(([name, value, color], i) => {
+    const y = i * 28 + 4, len = Math.max(2, (value / max) * full);
+    s.append(svg("text", { x: 0, y: y + 14 }, name),
+      svg("rect", { x: left, y, width: len, height: 18, rx: 3, fill: color }),
+      svg("text", { x: left + len + 8, y: y + 14, class: "value" }, fmt(value) + " px"));
+  });
+  return s;
+}
+/** Seams of the raw image. (x0, y0): raw position of the upper left corner, k: device px per px. */
+function drawSeams(c, ctx, x0, y0, k) {
+  if (!seamsShown || !S.seams) return;
+  const thick = Math.max(1, c.dpr);
+  ctx.fillStyle = "#00d0aacc";
+  for (const [name, s] of SEAMS) {
+    const upright = name === "columns", start = upright ? x0 : y0, size = upright ? c.width : c.height;
+    for (let p = s.phase || s.period_px; (p - start) * k < size; p += s.period_px) {
+      if (p < start) continue;
+      if (upright) ctx.fillRect((p - start) * k, 0, thick, c.height);
+      else ctx.fillRect(0, (p - start) * k, c.width, thick);
+    }
+  }
+}
+function viewPrep() {
+  put(el("h2", {}, seamsShown ? "Image artefacts found and repaired" : "Preprocessing"));
+  if (RAW) {
+    put(segments({ pair: "Window", whole: "Whole image" }, S.prep, (k) => { S.prep = k; show(); }));
+  }
+  if (!RAW) {
+    single(() => G.refImage, "Processed reference image");
+    readout.textContent = "Processed reference image; the raw image was not found";
+  } else if (S.prep === "pair") {
+    comparison(W, H, "Raw and processed reference image with a divider", () => [G.raw_ref, G.refImage],
+      ["raw", "processed"], (c, ctx) => { const [y, x] = rawCorner(); drawSeams(c, ctx, x, y, c.k / STEP); });
+    readout.textContent = "Reference image. Move the pointer over the image";
+  } else if (P.crop) {
+    wholeImage(OV.ref, (c, ctx) => drawSeams(c, ctx, 0, 0, c.k));
+    readout.textContent = "Raw reference image; only the window was analysed";
+  } else {
+    letDrag(comparison(RAW.shape[1], RAW.shape[0], "Whole raw and processed reference image",
+      () => [OV.ref, FULL.ref], ["raw", "processed"],
+      (c, ctx) => { drawSeams(c, ctx, 0, 0, c.k); drawFrame(c, ctx); }, false));
+    readout.textContent = "Whole reference image. Use the slider to move the divider";
+  }
+  if (seamsShown) {
+    put(RAW ? segments({ on: "Show image artefacts", off: "Hide image artefacts" }, S.seams ? "on" : "off",
+      (k) => { S.seams = k === "on"; show(); }) : null,
+    el("p", {}, `The image content jumps every ${SEAMS[0][1].period_px} px. `
+      + "Without a repair this looks like deformation."),
+    bars(SEAMS.flatMap(([k, s]) => [[`${k}, before`, Math.abs(s.jump_px), "#338ced"],
+      [`${k}, after`, Math.abs(s.remaining_px), "#1b64be"]])),
+    el("p", { class: "note", style: "margin-top:8px" }, "Size of the jump at each image artefact. It is smaller "
+      + "than a pixel, so it is hard to see by eye."));
+  } else {
+    put(el("p", {}, P.prep.seams ? "No image artefacts had to be repaired."
+      : "The check for image artefacts was switched off."));
+  }
+  const filters = P.prep.filters === "identity" ? "none" : P.prep.filters;
+  put(el("h3", {}, "Filters"), el("p", {}, P.prep.mode === "repaired"
+    ? "The images were filtered earlier; the settings are not recorded. Here, only the image artefacts were repaired."
+    : filters + (P.prep.mode !== "agent" ? " (the filter search was not part of this run)"
+      : P.prep.accepted ? ", selected by the agent and accepted on test cases it had not seen"
+        : ": no filter passed the test on unseen cases, so none is used")));
+  if (P.prep.caveats.length) {
+    put(el("h3", {}, "Caveats"), P.prep.caveats.map((c) => el("p", { class: "note" }, c)));
+  }
+}
+
+// Steps 3 to 5 ---------------------------------------------------------------------------------
+
+/** One map with pointer readout; extra(c) draws on top, pick(x, y) reacts to the pointer. */
+function single(image, label, extra = null, pick = null) {
+  const box = el("div", { class: "single" });
+  stage.append(box);
+  const c = makeCanvas(W, H, label, box);
+  redraw = () => {
+    c.fit();
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(image(), 0, 0, c.width, c.height);
+    if (extra) extra(c, ctx);
+  };
+  const react = (e) => {
+    const [x, y] = c.at(e);
+    readout.textContent = values(x, y);
+    if (pick) pick(x, y);
+  };
+  c.addEventListener("pointermove", react);
+  c.addEventListener("pointerdown", react);
+  return c;
+}
+
+function viewModels() {
+  const n = P.members.length;
+  put(el("h2", {}, n > 1 ? `${n} models, same images` : "One model"),
+    el("p", {}, "Pretrained networks, used as they are. Each predicts the motion of every pixel."),
+    segments({ v: "Vertical, v", u: "Horizontal, u" }, S.comp, (k) => { S.comp = k; show(); }),
+    colorbar(S.comp),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Model", "Runtime", "Round trip", "Flagged"]
+      .map((t) => el("th", {}, t)))),
+    el("tbody", {}, P.members.map((m, i) => el("tr", {}, el("td", {}, i === CH
+      ? el("b", {}, m.name + " · final") : m.name),
+      el("td", {}, seconds(m.runtime_s)), el("td", {}, fmt(m.fb_median_px) + " px"),
+      el("td", {}, fmt(m.review_pct, 1) + " %"))))),
+    el("p", { class: "note", style: "margin-top:12px" }, (movable ? "The table is for the whole image. " : "")
+      + `Runtime on ${P.device.toUpperCase()}, `
+      + `one direction, ${P.full_shape[1]} × ${P.full_shape[0]} px. Round trip: median distance after `
+      + "going forward and back. Flagged: above " + fmt(P.uq.tau_px, 1) + " px."
+      + (FIN ? ` The final field is that of ${FIN.model}` + (FIN.forced
+        ? `, chosen by hand (the rule would take ${FIN.best_by_rule}).`
+        : ", the model with the most consistent round trip (step 4).") : "")));
+  const across = n === 4 ? 2 : Math.min(n, 3), down = Math.ceil(n / across);
+  const grid = el("div", { class: "multi", style: `grid-template-columns:repeat(${across},minmax(0,1fr))` });
+  stage.append(grid);
+  const maps = P.members.map((_, i) => paint(S.comp + i, S.opacity));
+  const list = P.members.map((m, i) => {
+    const f = el("figure", {}, el("figcaption", {}, i === CH ? m.name + " · final" : m.name,
+      el("span", {}, `${fmt(m.parameters / 1e6, 1)} million parameters`)));
+    grid.append(f);
+    const c = makeCanvas(W, H, `${S.comp} displacement predicted by ${m.name}`, f, 0.86 / down);
+    c.addEventListener("pointermove", (e) => {
+      const [x, y] = c.at(e), k = y * W + x;
+      [S.col, S.row] = [x, y];
+      readout.textContent = place(x, y) + P.members.map((q, j) =>
+        `${q.name} ${fmt(D[S.comp + j][k])} px`).join(",  ");
+      list.forEach((d, j) => draw(d, j, true));
+    });
+    return c;
+  });
+  const draw = (c, i, cross) => {
+    const ctx = c.getContext("2d");
+    ctx.drawImage(maps[i], 0, 0, c.width, c.height);
+    if (!cross) return;
+    const x = (S.col + 0.5) * c.k, y = (S.row + 0.5) * c.k, r = 9 * c.dpr;
+    line(c, x - r, y, x + r, y); line(c, x, y - r, x, y + r);
+  };
+  redraw = () => list.forEach((c, i) => { c.fit(); draw(c, i, false); });
+  readout.textContent = "Point at a map to compare the models at the same place";
+}
+
+const REL_TEXT = {
+  review: "Orange: the prediction does not survive the round trip. A person should look here.",
+  fb: "Follow the prediction to the second image and back. How far from the start do you end?",
+  conf: "1: the round trip returns exactly to the start. 0.5: it misses by the tolerance.",
+  spread: "How far the models are apart. A model can agree with itself and still disagree here.",
+};
+function reliabilityTable() {
+  const here = G.numbers, all = P.uq, rows = [
+    ["Flagged for review", here.flagged, all.review_pct_valid, 1, " %"],
+    ["Median round-trip error", here.fb, all.fb_median_px, 2, " px"],
+    ["95 % of the area is below", here.fb95, all.fb_p95_px, 2, " px"],
+    ["Median model disagreement", here.spread, all.spread_median_px, 2, " px"],
+    ["Area that could be checked", here.checked, all.valid_pct_roi, 1, " %"]];
+  const cells = (tag, first, window, whole) => el("tr", {}, el(tag, {}, first),
+    movable ? el(tag, {}, window) : null, el(tag, {}, whole));
+  return el("table", { style: "margin-bottom:12px" },
+    el("thead", {}, cells("th", "", "Window", movable ? "Whole image" : "Value")),
+    el("tbody", {}, rows.map(([name, a, b, digits, unit]) =>
+      cells("td", name, ...[a, b].map((v) => (Number.isFinite(v) ? fmt(v, digits) + unit : "–"))))));
+}
+/** Models ordered by the mean consistency of their round trip, on the pixels all models share. */
+function rankingTable() {
+  if (!FIN || !FIN.ranking.length) return null;
+  return [el("h3", {}, "Which model is kept"),
+    el("table", { style: "margin-bottom:8px" }, el("thead", {}, el("tr", {},
+      ["Model", "Consistency", "Round trip", "95 % below"].map((t) => el("th", {}, t)))),
+    el("tbody", {}, FIN.ranking.map((r) => el("tr", {},
+      el("td", {}, r.name === FIN.model ? el("b", {}, r.name + " · final") : r.name),
+      el("td", {}, fmt(r.consistency_mean, 3)), el("td", {}, fmt(r.fb_median_px) + " px"),
+      el("td", {}, fmt(r.fb_p95_px) + " px"))))),
+    el("p", { class: "note" }, "Mean consistency score over the pixels where every model has a "
+      + "round trip; the median and 95 % values are on the same pixels. "
+      + (FIN.forced ? `${FIN.model} was chosen by hand; the rule would take ${FIN.best_by_rule}. `
+        : "The first model is kept as it is; the outputs are not combined. ")
+      + "Consistency is not accuracy: in a test with known displacements, the most consistent "
+      + "model was not always the most accurate one.")];
+}
+function viewReliability() {
+  put(el("h2", {}, "Where not to trust the AI"),
+    ...hero(fmt(P.uq.review_pct_valid, 1) + " %", `of the checked ${movable ? "image" : "area"} is flagged for review `
+      + `(round-trip error above ${fmt(P.uq.tau_px, 1)} px)`
+      + (FIN ? `, for the chosen model ${FIN.model}` : "")),
+    segments(Object.fromEntries(Object.entries(REL).map(([k, v]) => [k, v[0]])), S.rel,
+      (k) => { S.rel = k; show(); }),
+    el("p", {}, REL_TEXT[S.rel]),
+    S.rel === "review" ? legend([["#e76624", "flagged for review"]]) : colorbar(S.rel),
+    S.rel === "review" ? null : slider("Opacity", S.opacity, (v) => { S.opacity = v; map = null; redraw(); }),
+    reliabilityTable(),
+    el("p", { class: "note" }, (FIN ? `Flag, round trip and confidence belong to ${FIN.model}; `
+      + "the disagreement is between all models. " : "")
+      + "This measures consistency, not accuracy. All models can share the same error."),
+    rankingTable());
+  let map = null;
+  single(() => (map = map || paint(S.rel, S.opacity)), REL[S.rel][0] + " over the reference image");
+  readout.textContent = "Point at the image to read the values";
+}
+
+/** Displacement of every model along the chosen column, with the flagged rows shaded. */
+function profile(comp, host) {
+  const w = 380, h = 214, m = { l: 44, r: 8, t: 8, b: 36 };
+  const pw = w - m.l - m.r, ph = h - m.t - m.b;
+  const x = (row) => m.l + (row / (H - 1)) * pw;
+  const s = scaleOf(comp), pad = 0.12 * (s.hi - s.lo), lo = s.lo - pad, hi = s.hi + pad;
+  const y = (v) => m.t + (1 - (clamp(v, lo, hi) - lo) / (hi - lo)) * ph;
+  const root = svg("svg", { viewBox: `0 0 ${w} ${h}`, role: "img",
+    "aria-label": `${comp} displacement of all models along one column` });
+  const raw = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(raw));
+  const tick = [1, 2, 5, 10].map((k) => k * p).find((k) => k >= raw);
+  for (let v = Math.ceil(lo / tick) * tick; v <= hi; v += tick) {
+    root.append(svg("line", { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), stroke: "#34383d" }),
+      svg("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, fmt(v, tick < 1 ? 1 : 0)));
+  }
+  for (const f of [0, 0.5, 1]) {
+    root.append(svg("text", { x: x(f * (H - 1)), y: h - 20,
+      "text-anchor": f === 0 ? "start" : f === 1 ? "end" : "middle" },
+    Math.round((O.r + f * (H - 1)) * STEP)));
+  }
+  root.append(svg("text", { x: m.l + pw / 2, y: h - 4, "text-anchor": "middle" },
+    "row (px), from top to bottom"));
+  let start = -1;
+  for (let r = 0; r <= H; r++) {
+    const on = r < H && D.review[r * W + S.col] > 0.5;
+    if (on && start < 0) start = r;
+    if (!on && start >= 0) {
+      root.append(svg("rect", { x: x(start), y: m.t, width: Math.max(1, x(r) - x(start)), height: ph,
+        fill: "#e76624", opacity: 0.35 }));
+      start = -1;
+    }
+  }
+  const order = P.members.map((_, i) => i).sort((a, b) => (a === CH) - (b === CH));
+  order.forEach((i) => {
+    const a = D[comp + i];
+    let d = "", pen = false;
+    for (let r = 0; r < H; r++) {
+      const v = a[r * W + S.col];
+      if (v === v) { d += `${pen ? "L" : "M"}${x(r).toFixed(1)},${y(v).toFixed(1)}`; pen = true; }
+      else pen = false;
+    }
+    root.append(svg("path", { d, fill: "none", stroke: SERIES[i % 8],
+      "stroke-width": CH < 0 ? 2 : i === CH ? 3 : 1.25, opacity: CH < 0 || i === CH ? 1 : 0.6,
+      "stroke-linejoin": "round" }));
+  });
+  const cursor = svg("line", { y1: m.t, y2: m.t + ph, stroke: "#efefef", visibility: "hidden" });
+  root.append(cursor);
+  root.addEventListener("pointermove", (e) => {
+    const b = root.getBoundingClientRect();
+    const r = clamp(Math.round((((e.clientX - b.left) / b.width) * w - m.l) / pw * (H - 1)), 0, H - 1);
+    cursor.setAttribute("x1", x(r)); cursor.setAttribute("x2", x(r));
+    cursor.setAttribute("visibility", "visible");
+    readout.textContent = place(S.col, r) + P.members.map((q, j) =>
+      `${q.name} ${fmt(D[comp + j][r * W + S.col])} px`).join(",  ");
+  });
+  root.addEventListener("pointerleave", () => cursor.setAttribute("visibility", "hidden"));
+  host.replaceChildren(root);
+}
+function jumpTable(host) {
+  const j = jumpAt(S.col), um = P.pixel_size_nm ? P.pixel_size_nm / 1000 : null;
+  if (!j) {
+    host.replaceChildren(el("p", { class: "note" }, "Nothing is flagged in this column."));
+    return;
+  }
+  const head = ["Model", "u (px)", "v (px)"].concat(um ? ["Size (µm)"] : []);
+  host.replaceChildren(el("h3", {}, `Jump across the ${zone} in this column`),
+    el("table", {}, el("thead", {}, el("tr", {}, head.map((t) => el("th", {}, t)))),
+      el("tbody", {}, P.members.map((m, i) => el("tr", {}, el("td", {}, i === CH
+        ? el("b", {}, m.name + " · final") : m.name),
+        el("td", {}, fmt(j.u[i], 1, true)), el("td", {}, fmt(j.v[i], 1, true)),
+        um ? el("td", {}, fmt(Math.hypot(j.u[i], j.v[i]) * um)) : null)))),
+    el("p", { class: "note", style: "margin-top:8px" }, "Side below minus side above, each averaged "
+      + "over 20 px. Positive v points down."
+      + (um ? ` µm with the nominal pixel size of ${P.pixel_size_nm} nm.` : "")));
+}
+
+let frame = 0;
+function animate() {
+  cancelAnimationFrame(frame);
+  const begin = performance.now();
+  S.image = "predicted";
+  const tickFrame = (now) => {
+    const p = ((now - begin) / 3500) % 2;
+    if (S.step !== 4 || S.mode !== "motion" || now - begin > 14000) {
+      S.t = 1; if (S.step === 4 && S.mode === "motion") redraw();
+      return;
+    }
+    S.t = ease(clamp((p < 1 ? p : 2 - p) * 1.3 - 0.15, 0, 1));
+    redraw();
+    frame = requestAnimationFrame(tickFrame);
+  };
+  frame = requestAnimationFrame(tickFrame);
+}
+function viewResult() {
+  const motion = S.mode === "motion";
+  put(el("h2", {}, motion ? "Watch the material move" : "Displacement and strain"),
+    segments({ map: "Maps", motion: "Motion" }, S.mode, (k) => {
+      S.mode = k; S.t = 0; show(); if (k === "motion") animate();
+    }));
+  const mean = FIN ? `Final field: ${FIN.model}, one model, not a mix. `
+    : P.members.length > 1 ? `Mean of ${P.members.length} models, preliminary. ` : "";
+  if (motion) {
+    const bar = slider("Motion", S.t, (v) => { cancelAnimationFrame(frame); S.t = v; redraw(); });
+    put(el("p", {}, "The reference image, moved by the predicted displacement only. The common "
+      + "shift of the window is removed."),
+    segments({ predicted: "Predicted", recorded: "Recorded image" }, S.image, (k) => {
+      cancelAnimationFrame(frame); S.image = k; S.t = 1; show();
+    }),
+    S.image === "predicted" ? bar : null,
+    S.image === "predicted" ? el("div", { class: "seg" },
+      el("button", { onclick: () => { animate(); } }, "Play again")) : null,
+    S.image === "predicted" ? legend([["#e76624", "gap that opens, or flagged area"]]) : null,
+    el("p", { class: "note" }, "Switch between both images to compare the prediction with what the "
+      + "microscope recorded."));
+    const jumpHost = el("div");
+    put(jumpHost);
+    jumpTable(jumpHost);
+    single(() => (S.image === "recorded" ? recorded() : warp(S.t)), "Moved reference image",
+      (c) => {
+        tag(c, S.image === "recorded" ? "recorded under load"
+          : `predicted, ${Math.round(100 * S.t)} % of the motion`, 10 * c.dpr, 10 * c.dpr);
+        bar.querySelector("input").value = Math.round(100 * S.t);
+      });
+    readout.textContent = "Values at the pointer belong to the reference position";
+    return;
+  }
+  const strain = !["u", "v"].includes(S.res);
+  const canUnc = UNC.includes("s" + S.res), unc = S.unc && canUnc, key = unc ? "s" + S.res : S.res;
+  let map = null;
+  put(
+    segments(Object.fromEntries(Object.entries(RES).map(([k, v]) => [k, v[0]])), S.res,
+      (k) => { S.res = k; show(); }),
+    canUnc ? segments({ value: "Value", unc: "Uncertainty" }, unc ? "unc" : "value",
+      (k) => { S.unc = k === "unc"; show(); }) : null,
+    colorbar(key), slider("Opacity", S.opacity, (v) => { S.opacity = v; map = null; redraw(); }),
+    el("p", { class: "note" }, mean + (unc ? uncertaintyText()
+      : strain
+        ? `Slope of the displacement in windows of ${P.strain_window_px} px. Left out near flagged `
+          + "areas: across a gap, strain has no meaning. Noise of the models is visible here."
+        : "The white line is the column of the profile. Point at the image to move it.")));
+  const chart = el("div"), table = el("div");
+  const comp = S.res === "u" ? "u" : "v";
+  if (!strain) {
+    put(el("h3", {}, `${RES[comp][0]} displacement along the white line (px)`),
+      legend(P.members.map((m, i) => [SERIES[i % 8], i === CH ? m.name + " (final)" : m.name])
+        .concat([["#e7662480", "flagged"]])),
+      chart, table);
+  }
+  const update = () => { if (!strain) { profile(comp, chart); jumpTable(table); } };
+  const c = single(() => (map = map || paint(key, S.opacity)), RES[S.res][0]
+    + (unc ? ", uncertainty," : "") + " over the reference image", (canvas) => {
+    if (strain) return;
+    const x = (S.col + 0.5) * canvas.k;
+    line(canvas, x, 0, x, canvas.height, "#fff", 1.5);
+  }, (x, y) => {
+    if (strain) {
+      const i = y * W + x;
+      readout.textContent = place(x, y) + ["exx", "eyy", "exy", "e1"]
+        .map((k) => `${RES[k][0].replace("Strain ", "")} ${fmt(D[k][i])}`
+          + (UNC.includes("s" + k) ? ` ± ${fmt(D["s" + k][i])}` : "") + " %").join(",  ");
+    } else if (x !== S.col) { S.col = x; redraw(); update(); }
+  });
+  c.setColumn = (x) => { S.col = x; redraw(); update(); };
+  viewResult.canvas = c;
+  update();
+  readout.textContent = "Point at the image to read the values";
+}
+
+/** What the uncertainty of the final field contains. */
+function uncertaintyText() {
+  const u = FIN.uncertainty, c = u ? u.counts_raw_prep_ai : null;
+  const parts = c ? [[c[0], "noise draws"], [c[1], "preprocessing draws"]]
+    .filter(([n]) => n > 1).map(([n, t]) => `${n} ${t}`).concat([`${c[2]} models`]) : [];
+  return `RMS distance of all realizations (${parts.join(" × ")}) from the final field. `
+    + "It is not a confidence "
+    + "interval, and an error that all models share is not contained.";
+}
+
+// ---- navigation ------------------------------------------------------------------------------
+
+const VIEWS = [viewRaw, viewPrep, viewModels, viewReliability, viewResult];
+function stepList() {
+  const r = P.runtime_s, j = jumpAt(S.col), raw = P.raw;
+  const size = j ? median(j.v) : NaN;
+  return [
+    ["1  Raw images", raw ? `${fmt(raw.cur.low_texture_area_pct, 0)} % with little texture` : "not checked",
+      raw && P.prep.mode !== "repaired" ? r.raw_uq : null],
+    ["2  Preprocessing", seamsShown ? `image artefacts of ${fmt(Math.max(...SEAMS.map(([, s]) =>
+      Math.abs(s.jump_px))))} px repaired` : P.prep.filters === "identity" ? "nothing changed" : "filters applied",
+    P.prep.mode === "repaired" ? null : P.prep_apply_s],
+    // with a final field: inference of the chosen model only (one direction)
+    ["3  AI models", CH >= 0 && P.members.length > 1 ? `${P.members[CH].name} of ${P.members.length} models`
+      : `${P.members.length} ${P.members.length > 1 ? "models" : "model"}`,
+      CH >= 0 ? P.members[CH].runtime_s : r.ensemble],
+    // the round trip serves to choose the model; with a chosen model it is not run per frame
+    ["4  Reliability", `${fmt(P.uq.review_pct_valid, 1)} % flagged`, FIN ? null : r.ai_uq],
+    ["5  Displacement and strain", Number.isFinite(size)
+      ? `${fmt(Math.abs(size), 0)} px jump at the ${zone}`
+      : FIN && UNC.includes("su") ? `${FIN.model}, ± ${fmt(FIN.metrics.u.uncertainty_median_px)} / `
+        + `${fmt(FIN.metrics.v.uncertainty_median_px)} px` : FIN ? FIN.model : "maps and motion", null],
+  ];
+}
+function labelSteps() {
+  const list = stepList();
+  [...$("steps").children].forEach((b, i) => { b.children[1].textContent = list[i][1]; });
+}
+function show() {
+  stage.replaceChildren(); side.replaceChildren(); readout.textContent = "";
+  [...$("steps").children].forEach((b, i) => {
+    if (i === S.step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+  });
+  VIEWS[S.step]();
+  redraw();
+}
+function go(step) { cancelAnimationFrame(frame); S.step = clamp(step, 0, 4); show(); }
+
+// ---- tour ------------------------------------------------------------------------------------
+
+let tourStop = null;
+const START = { r: 0, c: 0 };       // window at the start of the page and of the tour
+/** From the start over the nearest other flagged places and back. */
+function tourPath() {
+  const gap = (a, b) => Math.hypot(a.r - b.r, a.c - b.c);
+  const path = [START], left = spots.filter((a) => gap(a, START) > 0.4 * Math.max(H, W));
+  while (left.length && path.length < 4) {
+    const last = path[path.length - 1];
+    left.sort((a, b) => gap(a, last) - gap(b, last));
+    path.push(left.shift());
+  }
+  return path.length > 1 ? [...path, START] : path;
+}
+function scenes() {
+  if (movable) moveWindow(START.r, START.c);
+  const path = movable ? tourPath() : [], jumps = SEAMS.map(([, s]) => Math.abs(s.jump_px));
+  const n = P.members.length, j = jumpAt(Math.round(W / 2)), size = j ? median(j.v) : NaN;
+  const um = P.pixel_size_nm && Number.isFinite(size)
+    ? `, about ${fmt(Math.abs(size) * P.pixel_size_nm / 1000, 1)} µm` : "";
+  const share = P.uq.review_pct_valid;
+  const flagged = share >= 0.05 ? fmt(share, 1) + " %" : "Less than 0.1 %";
+  const list = [
+    { ms: 9000, set: { step: 0, raw: "pair", wipe: 1 },
+      text: "Two microscope images of the same sample: a reference and one under load. How far did every point move?",
+      run: (p) => { S.wipe = 0.5 + 0.48 * Math.cos(p * 4 * Math.PI); redraw(); } },
+    RAW && P.raw ? { ms: 7000, set: { step: 0, raw: "whole", whole: "cur" },
+      text: "First we check the raw images. Where there is little texture, motion is hard to see." } : null,
+    seamsShown || filtered ? { ms: 10000, set: { step: 1, prep: "pair", seams: false, wipe: 1 },
+      text: (filtered && RAW ? "Left the raw image, right the processed one. " : "") + (seamsShown
+        ? `We found image artefacts, hidden jumps of up to ${fmt(Math.max(...jumps))} px in the image itself, and repaired them. They would look like deformation.`
+        : "The filters reduce the noise."),
+      run: (p) => { S.wipe = 0.5 + 0.48 * Math.cos(p * 2 * Math.PI); redraw(); } } : null,
+    { ms: 9000, set: { step: 2, comp: "v" },
+      text: n > 1 ? `Then ${n} pretrained AI models predict the motion of every pixel, independently of each other.`
+        : "Then a pretrained AI model predicts the motion of every pixel." },
+    { ms: 10000, set: { step: 3, rel: "review" },
+      text: `Can we trust them? We run every model forward and back. ${flagged} of the area fails and is flagged for a person to check.` },
+    path.length > 1 ? { ms: 12000, set: { step: 3, rel: "review" },
+      text: "The whole image is analysed, so we can look at any place. Orange marks where a closer look is needed.",
+      run: (p) => {
+        const f = clamp(p * 1.08, 0, 1) * (path.length - 1), i = Math.min(Math.floor(f), path.length - 2);
+        const t = ease(f - i), [a, b] = [path[i], path[i + 1]];
+        moveWindow(a.r + t * (b.r - a.r), a.c + t * (b.c - a.c));
+      } } : null,
+    n > 1 ? { ms: 7000, set: { step: 3, rel: "spread", opacity: 0.75 },
+      text: "We also show where the models disagree with each other." } : null,
+    FIN && n > 1 ? { ms: 8000, set: { step: 3, rel: "conf", opacity: 0.75 },
+      text: (FIN.forced ? `We keep one model, chosen by hand: ${FIN.model}. `
+        : `We keep one model, the one with the most consistent round trip: ${FIN.model}. `)
+        + "How far the other results lie from it gives its uncertainty." } : null,
+    { ms: 11000, set: { step: 4, mode: "map", res: "v", unc: false, col: Math.round(W * 0.1) },
+      text: Number.isFinite(size) ? `The result: the two sides of the ${zone} move about ${fmt(Math.abs(size), 0)} px apart${um}.`
+        : "The result: displacement at every pixel.",
+      run: (p) => { const x = Math.round(W * (0.1 + 0.8 * ease(p)));
+        if (x !== S.col) viewResult.canvas.setColumn(x); } },
+    UNC.includes("sv") ? { ms: 7000, set: { step: 4, mode: "map", res: "v", unc: true },
+      text: `Uncertainty of the result: typically ± ${fmt(FIN.metrics.v.uncertainty_median_px)} px `
+        + "in v (median), given at every pixel." } : null,
+    { ms: 7000, set: { step: 4, mode: "map", res: "e1", opacity: 0.75, unc: false },
+      text: "The strain follows from the displacement. It is still noisy, and we leave it out where the prediction is not reliable." },
+    { ms: 11000, set: { step: 4, mode: "motion", image: "predicted", t: 0 }, start: animate,
+      text: "Here the reference image moves by the predicted displacement only." },
+    { ms: 7000, set: { step: 4, mode: "motion", image: "recorded", t: 1 },
+      text: "And this is what the microscope recorded." },
+  ];
+  return list.filter(Boolean);
+}
+function startTour() {
+  const list = scenes(), box = $("caption"), bar = box.querySelector("div");
+  const total = list.reduce((s, x) => s + x.ms, 0);
+  let index = -1, begin = 0, done = 0, id = 0;
+  $("tour").textContent = "Stop tour";
+  box.hidden = false;
+  tourStop = () => {
+    cancelAnimationFrame(id);
+    box.hidden = true; tourStop = null; $("tour").textContent = "Play tour";
+  };
+  const tickTour = (now) => {
+    if (index < 0 || now - begin >= list[index].ms) {
+      if (index >= 0) done += list[index].ms;
+      index++;
+      if (index >= list.length) { tourStop(); return; }
+      begin = now;
+      cancelAnimationFrame(frame);
+      Object.assign(S, list[index].set);
+      show();
+      box.querySelector("span").textContent = list[index].text;
+      if (list[index].start) list[index].start();
+    }
+    const p = clamp((now - begin) / list[index].ms, 0, 1);
+    if (list[index].run) list[index].run(p);
+    bar.style.width = (100 * (done + now - begin)) / total + "%";
+    id = requestAnimationFrame(tickTour);
+  };
+  id = requestAnimationFrame(tickTour);
+}
+
+// ---- start -----------------------------------------------------------------------------------
+
+async function main() {
+  $("subtitle").textContent = `${P.files[0]} → ${P.files[1]}, ${P.full_shape[1]} × ${P.full_shape[0]} px`
+    + (P.crop ? " window" : "") + `, run ${P.run}`;
+  stage.textContent = "Loading …";
+  await Promise.all(Object.entries(P.layers).map(async ([k, v]) => { M[k] = await decode(v); }));
+  for (const role of ["ref", "cur"]) {
+    FULL[role] = await loadImage(P.images[role]);
+    if (RAW) OV[role] = await loadImage(RAW.images[role]);
+  }
+  if (movable) {
+    spots = findSpots();
+    const first = P.window ? { r: P.window[0], c: P.window[1] }
+      : spots[0] || { r: (FH - H) / 2, c: (FW - W) / 2 };
+    O.r = START.r = Math.round(first.r); O.c = START.c = Math.round(first.c);
+  }
+  loadWindow();
+  buildNavigator();
+  $("steps").append(...stepList().map(([name, key, time], i) => el("button", {
+    onclick: () => { if (tourStop) tourStop(); go(i); } }, el("span", { class: "name" }, name),
+  el("span", { class: "key" }, key),
+  el("span", { class: "time" }, time === null || time === undefined ? " "
+    : `${seconds(time)} on ${i === 2 || i === 3 ? P.device.toUpperCase() : "CPU"}`))));
+  $("footer").textContent = "The reliability values show consistency, not accuracy; there is no ground truth for these images. "
+    + (FIN ? `The maps show the final field, that of ${FIN.model}; the outputs are not combined. `
+      : P.members.length < 2 ? "" : "The maps show the plain mean of the models. ")
+    + (P.map_step > 1 ? `The maps keep one of ${P.map_step} × ${P.map_step} px; all values are in px of the full image. ` : "")
+    + "Keys: ← → change the step, Esc stops the tour.";
+  $("tour").addEventListener("click", () => (tourStop ? tourStop() : startTour()));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && tourStop) tourStop();
+    if (e.target.tagName === "INPUT" || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    if (tourStop) tourStop();
+    go(S.step + (e.key === "ArrowRight" ? 1 : -1));
+  });
+  let timer = 0;
+  window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => redraw(), 80); });
+  show();
+}
+main().catch((error) => {
+  stage.textContent = "The page could not be shown: " + error.message
+    + ". Please use a current version of Chrome, Edge, Firefox or Safari.";
+});
+</script>
+</body>
+</html>

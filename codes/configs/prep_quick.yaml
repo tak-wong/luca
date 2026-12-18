@@ -1,0 +1,6 @@
+# Preprocessing agent: quick settings for interactive runs on a login node (about 1 min for a
+# 3072 x 2304 SEM pair with subset DIC). Results are less certain than with prep_default.yaml.
+calibration: {n_calibration: 3, n_validation: 3, crop_px: 192}
+search: {max_steps: 1, top_k: 2}
+budget: {max_evaluations: 25, refine_trials: 4}
+proxy_max_side_px: 768

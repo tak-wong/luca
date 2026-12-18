@@ -1,0 +1,6 @@
+# Preprocessing agent for a dense optical-flow estimator (TV-L1). TV-L1 is not intensity
+# invariant, so the diagnosis screens normalisation and histogram matching when the two images
+# differ in brightness or contrast.
+estimator: {name: tvl1, params: {}}
+calibration: {n_calibration: 4, n_validation: 4, crop_px: 256, grid_step_px: 16}
+budget: {max_evaluations: 50, refine_trials: 8}

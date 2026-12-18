@@ -1,0 +1,4 @@
+*.tif binary
+*.bmp binary
+*.pdf binary
+results/**/*.html linguist-generated=true -diff
