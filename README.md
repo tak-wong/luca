@@ -1,6 +1,6 @@
 # LUCA
 
-**Learning-based Uncertainty-guided Image Correlation Agents**
+**Learning-based Uncertainty-aware Image Correlation Agents**
 
 LUCA measures displacement and strain fields between a reference and a deformed microscope image with pretrained deep-learning models instead of classical digital image correlation (DIC), and reports at every step how far the result can be trusted.
 It is the submission for challenge 1.23 "AI-Based Displacement and Strain Measurement as a Fast Alternative to Digital Image Correlation" at the [Machine Learning for Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/) ([task description](knowledge/sources/challenge_1_23.md)).
